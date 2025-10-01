@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Lightning Wallet{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50">
+    <nav class="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-gradient-to-br from-orange-500 to-yellow-500 rounded-lg">
+                        <i data-lucide="zap" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-900">Lightning Wallet</h1>
+                        <p class="text-xs text-gray-500">{{ user_email }}</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <a href="{{ url_for('logout') }}"
+                       class="flex items-center gap-2 px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span class="hidden md:inline">Sign Out</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="flex gap-6">
+            <aside class="hidden md:block w-64 flex-shrink-0">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sticky top-24">
+                    <nav class="space-y-1">
+                        <a href="{{ url_for('dashboard') }}"
+                           class="w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-orange-50 text-orange-700 font-medium">
+                            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                            Dashboard
+                        </a>
+                        <a href="{{ url_for('invoices') }}"
+                           class="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 hover:bg-gray-50">
+                            <i data-lucide="receipt" class="w-5 h-5"></i>
+                            Create Invoice
+                        </a>
+                        <a href="{{ url_for('payments') }}"
+                           class="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 hover:bg-gray-50">
+                            <i data-lucide="send" class="w-5 h-5"></i>
+                            Send Payment
+                        </a>
+                        <a href="{{ url_for('pos') }}"
+                           class="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 hover:bg-gray-50">
+                            <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                            POS Terminal
+                        </a>
+                        <a href="{{ url_for('channels') }}"
+                           class="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 hover:bg-gray-50">
+                            <i data-lucide="network" class="w-5 h-5"></i>
+                            Channels
+                        </a>
+                        <a href="{{ url_for('network') }}"
+                           class="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 hover:bg-gray-50">
+                            <i data-lucide="globe" class="w-5 h-5"></i>
+                            Network
+                        </a>
+                        <a href="{{ url_for('tips') }}"
+                           class="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 hover:bg-gray-50">
+                            <i data-lucide="heart" class="w-5 h-5"></i>
+                            Tips
+                        </a>
+                    </nav>
+                </div>
+            </aside>
+
+            <main class="flex-1 min-w-0">
+                <div id="loading" class="flex items-center justify-center h-64">
+                    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+                </div>
+
+                <div id="dashboard-content" class="hidden space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="wallet" class="w-5 h-5 text-orange-500"></i>
+                                    <h3 class="text-sm font-medium text-gray-600">Balance</h3>
+                                </div>
+                            </div>
+                            <p class="text-2xl font-bold text-gray-900" id="balance">0 sats</p>
+                            <p class="text-xs text-gray-500 mt-1" id="channels-count">0 active channels</p>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                            <div class="flex items-center gap-2 mb-2">
+                                <i data-lucide="zap" class="w-5 h-5 text-yellow-500"></i>
+                                <h3 class="text-sm font-medium text-gray-600">Capacity</h3>
+                            </div>
+                            <p class="text-2xl font-bold text-gray-900" id="capacity">0 sats</p>
+                            <p class="text-xs text-gray-500 mt-1" id="capacity-percentage">0% available</p>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                            <div class="flex items-center gap-2 mb-2">
+                                <i data-lucide="trending-down" class="w-5 h-5 text-green-500"></i>
+                                <h3 class="text-sm font-medium text-gray-600">Received</h3>
+                            </div>
+                            <p class="text-2xl font-bold text-gray-900" id="received">0 sats</p>
+                            <p class="text-xs text-gray-500 mt-1" id="paid-invoices">0 paid invoices</p>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                            <div class="flex items-center gap-2 mb-2">
+                                <i data-lucide="trending-up" class="w-5 h-5 text-red-500"></i>
+                                <h3 class="text-sm font-medium text-gray-600">Sent</h3>
+                            </div>
+                            <p class="text-2xl font-bold text-gray-900" id="sent">0 sats</p>
+                            <p class="text-xs text-gray-500 mt-1" id="completed-payments">0 completed payments</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">Recent Invoices</h3>
+                            <div id="invoices-list" class="space-y-3"></div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">Recent Payments</h3>
+                            <div id="payments-list" class="space-y-3"></div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
