@@ -128,6 +128,12 @@ def tips():
     return render_template('tips.html', user_email=session.get('user_email'))
 
 
+@app.route('/mining')
+@require_auth
+def mining():
+    return render_template('mining.html', user_email=session.get('user_email'))
+
+
 # API Routes
 @app.route('/api/dashboard/stats')
 @require_auth
@@ -262,6 +268,92 @@ def network_stats():
             'stats': stats.data[0] if stats.data else None,
             'nodes': nodes.data
         })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/mining/pools')
+@require_auth
+def get_mining_pools():
+    try:
+        pools = supabase.table('mining_pools')\
+            .select('*')\
+            .order('created_at', desc=True)\
+            .execute()
+
+        return jsonify({'pools': pools.data})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/mining/miners')
+@require_auth
+def get_miners():
+    try:
+        pool_id = request.args.get('pool_id')
+
+        query = supabase.table('miners').select('*')
+
+        if pool_id:
+            query = query.eq('pool_id', pool_id)
+
+        miners = query.order('connected_at', desc=True).execute()
+
+        return jsonify({'miners': miners.data})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/mining/stats')
+@require_auth
+def get_mining_stats():
+    try:
+        user_id = session.get('user_id')
+
+        pools = supabase.table('mining_pools')\
+            .select('*')\
+            .eq('user_id', user_id)\
+            .execute()
+
+        all_miners = supabase.table('miners')\
+            .select('*')\
+            .eq('connection_status', 'connected')\
+            .execute()
+
+        blocks = supabase.table('mining_blocks')\
+            .select('*')\
+            .order('found_at', desc=True)\
+            .limit(10)\
+            .execute()
+
+        return jsonify({
+            'pools': pools.data,
+            'miners': all_miners.data,
+            'blocks': blocks.data
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/mining/pool/create', methods=['POST'])
+@require_auth
+def create_mining_pool():
+    try:
+        data = request.get_json()
+        user_id = session.get('user_id')
+
+        pool = supabase.table('mining_pools').insert({
+            'user_id': user_id,
+            'pool_name': data.get('pool_name'),
+            'pool_address': data.get('pool_address'),
+            'stratum_host': data.get('stratum_host', 'localhost'),
+            'stratum_port': data.get('stratum_port', 3333),
+            'difficulty': data.get('difficulty', 1.0),
+            'fee_percentage': data.get('fee_percentage', 1.0),
+            'status': 'active'
+        }).execute()
+
+        return jsonify({'success': True, 'pool': pool.data[0]})
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
